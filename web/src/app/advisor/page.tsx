@@ -147,8 +147,8 @@ export default function AdvisorPage() {
                 <div
                   className={`max-w-[85%] space-y-1.5 rounded-lg px-4 py-3 text-sm ${
                     msg.sender === "user"
-                      ? "bg-primary text-primary-foreground"
-                      : "border border-border bg-muted/40 text-foreground"
+                      ? "border-2 border-primary bg-background text-foreground"
+                      : "border border-border bg-background text-foreground"
                   }`}
                 >
                   {msg.lines.map((line, lineIdx) => (

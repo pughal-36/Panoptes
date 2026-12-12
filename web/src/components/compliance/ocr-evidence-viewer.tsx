@@ -92,7 +92,7 @@ export function OcrEvidenceViewer({
         </CardHeader>
         <CardContent>
           {imageSrc ? (
-            <div className="relative flex min-h-[280px] items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40 p-2">
+            <div className="relative flex min-h-[280px] items-center justify-center overflow-hidden rounded-lg border border-border bg-background p-2">
               <div
                 className="relative inline-block transition-transform duration-200"
                 style={{ transform: `rotate(${rotation}deg)` }}
@@ -192,7 +192,7 @@ export function OcrEvidenceViewer({
                 {detections.map((det, idx) => (
                   <div
                     key={idx}
-                    className="flex items-start justify-between gap-3 rounded-md border border-border/70 bg-muted/30 px-3 py-2 text-sm"
+                    className="flex items-start justify-between gap-3 rounded-md border border-border bg-background px-3 py-2 text-sm"
                   >
                     <span className="font-mono text-xs leading-relaxed text-foreground">
                       {det.text}
@@ -210,7 +210,7 @@ export function OcrEvidenceViewer({
               </div>
             </ScrollArea>
           ) : extractedText ? (
-            <ScrollArea className="h-[340px] rounded-md border border-border bg-muted/30 p-3">
+            <ScrollArea className="h-[340px] rounded-md border border-border bg-background p-3">
               <p className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-foreground">
                 {extractedText}
               </p>

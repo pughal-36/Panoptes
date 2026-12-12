@@ -399,10 +399,10 @@ export function ScannerWorkspace() {
                     const dropped = e.dataTransfer.files?.[0];
                     if (dropped) validateAndAttachFile(dropped);
                   }}
-                  className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed bg-background p-8 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     dragActive
-                      ? "border-primary bg-secondary/25"
-                      : "border-border hover:border-primary/70 hover:bg-muted/35"
+                      ? "border-primary"
+                      : "border-border hover:border-primary/70"
                   }`}
                 >
                   <Upload className="mb-3 h-8 w-8 text-muted-foreground" />
@@ -447,7 +447,7 @@ export function ScannerWorkspace() {
                       ref={videoRef}
                       autoPlay
                       playsInline
-                      className="max-h-72 w-full rounded-lg border border-border bg-foreground/95 object-contain"
+                      className="max-h-72 w-full rounded-lg border border-border bg-background object-contain"
                     />
                     <div className="flex gap-2">
                       <Button type="button" onClick={captureFromCamera}>
@@ -463,7 +463,7 @@ export function ScannerWorkspace() {
             </Tabs>
 
             {previewUrl && file && (
-              <div className="flex items-center justify-between rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
+              <div className="flex items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-xs">
                 <span className="truncate font-medium text-foreground">
                   {file.name} ({(file.size / 1024).toFixed(1)} KB)
                 </span>
@@ -652,7 +652,7 @@ export function ScannerWorkspace() {
             <CardTitle className="text-base">Selected Label Preview</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex justify-center rounded-lg border border-border bg-muted/30 p-3">
+            <div className="flex justify-center rounded-lg border border-border bg-background p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewUrl}

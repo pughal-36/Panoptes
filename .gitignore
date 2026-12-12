@@ -30,17 +30,17 @@ Thumbs.db
 *.sqlite3
 
 # OCR model weights
-models/
-backend/models/
+/models/
+/backend/models/
 *.pth
 *.pt
 *.onnx
 
 # User uploads & generated reports
-uploads/
-backend/uploads/
-reports/
-backend/reports/
+/uploads/
+/backend/uploads/
+/reports/
+/backend/reports/
 
 # Frontend dependencies & build outputs
 node_modules/
