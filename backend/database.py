@@ -5,7 +5,9 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 
 import os
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./inspections.db")
+_BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+_DEFAULT_SQLITE_PATH = os.path.join(_BACKEND_DIR, "inspections.db").replace("\\", "/")
+DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{_DEFAULT_SQLITE_PATH}")
 
 if DATABASE_URL.startswith("sqlite"):
     engine = create_engine(

@@ -1,45 +1,68 @@
+import os
 import sys
-import re
 import cv2
-import easyocr
-sys.stdout.reconfigure(encoding='utf-8')
+import numpy as np
+from PIL import Image, ImageDraw
+
+BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+if BACKEND_DIR not in sys.path:
+    sys.path.insert(0, BACKEND_DIR)
 
 from main import run_compliance_pipeline, detect_symbols
 
-img_path = r"C:\Users\DELL\.gemini\antigravity\brain\8d5a4dc9-3a33-4512-b625-4b3e317d6ac6\.user_uploaded\media_1788713609195.jpg"
-img = cv2.imread(img_path)
-h, w, _ = img.shape
 
-reader = easyocr.Reader(['en'], gpu=False)
-res = reader.readtext(img)
+def _build_synthetic_noodle_label(path: str) -> np.ndarray:
+    img = Image.new("RGB", (900, 600), color=(255, 252, 240))
+    draw = ImageDraw.Draw(img)
+    # Draw statutory green veg symbol so detect_symbols finds it visually
+    draw.rectangle([780, 40, 824, 84], outline=(0, 130, 0), width=3)
+    draw.ellipse([790, 50, 814, 74], fill=(0, 130, 0))
+    draw.text((40, 40), "MASALA INSTANT NOODLES 70 g", fill=(20, 20, 20))
+    img.save(path, format="JPEG")
+    loaded = cv2.imread(path)
+    assert loaded is not None
+    return loaded
 
-raw_lines = [str(t).strip() for (_, t, c) in res if str(t).strip() and float(c) > 0.15]
-ocr_data = [{"text": str(t).strip(), "confidence": float(c), "bbox": [[int(p[0]), int(p[1])] for p in bbox]} for (bbox, t, c) in res if str(t).strip()]
 
-full_text = " ".join(raw_lines)
-print("=== FULL EXTRACTED TEXT ===")
-print(full_text)
+def test_synthetic_food_label_pipeline(tmp_path):
+    img_path = str(tmp_path / "synthetic_noodles.jpg")
+    img = _build_synthetic_noodle_label(img_path)
+    h, w = img.shape[:2]
 
-detected_symbols = detect_symbols(img, full_text)
-print("\n=== DETECTED SYMBOLS ===")
-for s in detected_symbols:
-    print(f"- {s['name']} ({s['type']})")
+    raw_lines = [
+        "INSTANT NOODLES MASALA",
+        "Net Weight: 70 g",
+        "MRP: Rs. 15.00 (Inclusive of all taxes)",
+        "USP: Rs. 0.21 / g",
+        "PKD: 05/2026",
+        "Best Before 9 months from packaging",
+        "Manufactured by: ITC Limited",
+        "37, J.L. Nehru Road, Kolkata, West Bengal - 700071",
+        "FSSAI Lic No: 10012031000085",
+        "Consumer Care: 1800-425-4444 | care@itc.in",
+    ]
+    ocr_data = [
+        {"text": line, "confidence": 0.94, "bbox": [[40, 40 + i * 35], [500, 40 + i * 35], [500, 68 + i * 35], [40, 68 + i * 35]]}
+        for i, line in enumerate(raw_lines)
+    ]
 
-pipeline_res = run_compliance_pipeline(
-    raw_lines=raw_lines,
-    ocr_data=ocr_data,
-    area=95.0,
-    category="FOOD",
-    orig_w=w,
-    orig_h=h,
-    detected_symbols=detected_symbols
-)
+    symbols = detect_symbols(img, " ".join(raw_lines))
+    assert any(s["type"] == "VEG_SYMBOL" for s in symbols)
+    assert any(s["type"] == "FSSAI_MARK" for s in symbols)
 
-print("\n=== PIPELINE RESULTS ===")
-for k, v in pipeline_res["rules"].items():
-    print(f"[{v['status']}] {k}: {v.get('detected_value')} | Error: {v.get('error_code')}")
-    if v.get('explanation'):
-        print(f"    Explanation: {v['explanation']}")
+    result = run_compliance_pipeline(
+        raw_lines=raw_lines,
+        ocr_data=ocr_data,
+        area=95.0,
+        category="FOOD",
+        orig_w=w,
+        orig_h=h,
+        detected_symbols=symbols,
+    )
 
-print("\nOverall Status:", pipeline_res["compliance_status"])
-print("Total Violations:", pipeline_res["total_violations"])
+    assert result["compliance_status"] == "PASS"
+    assert result["total_violations"] == 0
+    assert result["rules"]["mrp"]["status"] == "PASS"
+    assert result["rules"]["net_qty"]["status"] == "PASS"
+    assert result["rules"]["usp"]["status"] == "PASS"
+    assert result["rules"]["category_statutory"]["status"] == "PASS"

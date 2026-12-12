@@ -1,79 +1,141 @@
-import requests
-import json
 import os
 import sys
+from fastapi.testclient import TestClient
 
-# Ensure UTF-8 output on Windows
-sys.stdout.reconfigure(encoding='utf-8')
+BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+if BACKEND_DIR not in sys.path:
+    sys.path.insert(0, BACKEND_DIR)
 
-PRESETS = [
-    ("atta_1kg.jpg", "Aashirvaad Shudh Chakki Atta 1kg (Compliant - Rule 6(11) Proviso 2 Exempt)"),
-    ("biscuit_violation.jpg", "Parle-G Glucose Biscuits (Violations - Non-SI 'gm', Missing 'all taxes')"),
-    ("drink_750ml.jpg", "Thums Up Sparkling Beverage 750ml (Compliant - Mandatory USP Declared)"),
-    ("soap_125g.jpg", "Santoor Sandal Soap 125g (Compliant - TFM Grade 1 + M-Lic)"),
-    ("earbuds_violation.jpg", "boAt Wireless Earbuds (Violations - Missing Country of Origin)")
-]
+import main
 
-BASE_URL = "http://127.0.0.1:8000"
+PRESET_MOCK_TOKENS = {
+    "atta_1kg.jpg": [
+        "AASHIRVAAD SHUDDH CHAKKI ATTA",
+        "Net Quantity: 1.0 kg",
+        "MRP: Rs. 55.00 (Inclusive of all taxes)",
+        "Date of Packaging: 08/2026",
+        "Manufactured & Packed by: ITC Limited",
+        "37, J.L. Nehru Road, Kolkata, West Bengal - 700071",
+        "FSSAI License No: 10012031000085",
+        "Consumer Care: 1800-425-4444",
+    ],
+    "biscuit_violation.jpg": [
+        "PARLE GLUCOSE CRUNCH BISCUITS",
+        "Net Weight: 200 gm",
+        "MRP: Rs. 30.00",
+        "Date of Manufacture: 07/2026",
+        "Manufactured by: Parle Biscuits Pvt Ltd",
+        "Vile Parle East, Mumbai - 400057",
+        "FSSAI License No: 10013022000552",
+        "Customer Helpline: 1800-222-111",
+    ],
+    "drink_750ml.jpg": [
+        "THUMS UP SPARKLING BEVERAGE",
+        "Net Volume: 750 ml",
+        "MRP: Rs. 40.00 (Inclusive of all taxes)",
+        "USP: Rs. 0.05 / ml",
+        "Date of Manufacture: 08/2026",
+        "Manufactured by: Hindustan Coca-Cola Beverages Pvt Ltd",
+        "Bidadi Industrial Area, Bengaluru, Karnataka - 562109",
+        "FSSAI License No: 10014043000991",
+        "Consumer Care: 1800-208-2653",
+    ],
+    "soap_125g.jpg": [
+        "SANTOOR NATURAL SANDAL SOAP",
+        "Net Weight: 125 g",
+        "MRP: Rs. 65.00 (Inclusive of all taxes)",
+        "USP: Rs. 0.52 / g",
+        "Mfg Date: 06/2026",
+        "Total Fatty Matter: TFM 76% Grade 1 Soap",
+        "Cosmetic Mfg Lic No: M-KTK/28/1998",
+        "Manufactured by: Wipro Enterprises Pvt Ltd",
+        "Bengaluru, Karnataka - 560035",
+        "Consumer Care Cell: 1800-425-1993",
+    ],
+    "earbuds_violation.jpg": [
+        "BOAT AIRDOPES WIRELESS STEREO EARPHONES",
+        "Net Quantity: 1 N",
+        "MRP: Rs. 1499.00 (Inclusive of all taxes)",
+        "Month & Year of Import: 07/2026",
+        "Marketed by: Imagine Marketing Limited",
+        "Andheri West, Mumbai, Maharashtra - 400053",
+        "Consumer Care: 022-69181920",
+        "Country of Origin: Not Declared",
+        "BIS STANDARD IS 616:2017 R-41001234",
+    ],
+}
 
-print("=" * 75)
-print("TESTING LIVE /api/scan ENDPOINT WITH 5 HIGH-RESOLUTION DEMO PRESETS")
-print("=" * 75)
 
-# 1. Check health
-health_res = requests.get(f"{BASE_URL}/api/health")
-print(f"[*] Health check status: {health_res.status_code}")
-print(f"[*] Engine: {health_res.json().get('ocr_engine')}")
-print(f"[*] Evidence Standard: {health_res.json().get('evidence_standard')}")
+class _PresetMockReader:
+    def __init__(self):
+        self.current_tokens = []
 
-for filename, desc in PRESETS:
-    img_path = os.path.join(os.path.dirname(__file__), "presets", filename)
-    if not os.path.exists(img_path):
-        print(f"\n[!] Preset file not found: {img_path}")
-        continue
+    def readtext(self, image, **kwargs):
+        return [
+            ([[30, 80 + i * 40], [520, 80 + i * 40], [520, 112 + i * 40], [30, 112 + i * 40]], tok, 0.95)
+            for i, tok in enumerate(self.current_tokens)
+        ]
 
-    print(f"\n--- Scanning: {desc} ({filename}) ---")
-    with open(img_path, "rb") as f:
-        files = {"file": (filename, f, "image/jpeg")}
-        # Determine category
-        cat = "FOOD"
-        if "soap" in filename: cat = "SOAP"
-        elif "drink" in filename: cat = "DRINKS"
-        elif "earbuds" in filename: cat = "ELECTRONICS"
-        
-        data_payload = {
-            "category": cat,
-            "surface_area": "140.0" if "atta" in filename else "85.0",
-            "user_role": "INSPECTOR",
-            "user_identifier": "SIH_JUDGE_DEMO",
-            "state": "Maharashtra",
-            "district": "Mumbai City"
-        }
-        res = requests.post(f"{BASE_URL}/api/scan", files=files, data=data_payload)
 
-    if res.status_code != 200:
-        print(f"[FAILED] HTTP {res.status_code}: {res.text}")
-        continue
+def test_presets_api_end_to_end_mocked_ocr(monkeypatch):
+    mock_reader = _PresetMockReader()
+    monkeypatch.setattr(main, "init_ocr_engine", lambda: None)
+    monkeypatch.setattr(main, "paddle_reader", None)
+    monkeypatch.setattr(main, "easyocr_reader", mock_reader)
 
-    data = res.json()
-    status = data.get("compliance_status")
-    print(f"Case ID:           {data.get('case_id')}")
-    print(f"Compliance Status: {status} (Is Compliant: {data.get('is_compliant')})")
-    print(f"Total Violations:  {data.get('total_violations')}")
-    print(f"Commodity Category:{data.get('category')}")
-    print(f"Brand / Packer:    {data.get('brand')}")
-    print(f"Evidence Standard: {data.get('evidence_standard')}")
-    print(f"Digital SHA-256:   {data.get('evidence_sha256')}")
-    print(f"Forensic PDF URL:  {data.get('report_pdf_url')}")
-    print(f"Detected Symbols:  {[s.get('name') for s in data.get('symbols', [])]}")
+    expected_cases = [
+        ("atta_1kg.jpg", "FOOD", "140.0", "PASS"),
+        ("biscuit_violation.jpg", "FOOD", "85.0", "FAIL"),
+        ("drink_750ml.jpg", "DRINKS", "110.0", "PASS"),
+        ("soap_125g.jpg", "SOAP", "60.0", "PASS"),
+        ("earbuds_violation.jpg", "ELECTRONICS", "75.0", "FAIL"),
+    ]
 
-    print("Rule Verifications:")
-    for k, v in data.get("rules", {}).items():
-        st = v.get("status")
-        rule_ref = v.get("rule_ref", k)
-        detected = v.get("detected_value")
-        print(f"  [{st:6}] {rule_ref:28} | Detected: {detected} | {v.get('explanation')}")
+    with TestClient(main.app) as client:
+        health_res = client.get("/api/health")
+        assert health_res.status_code == 200
+        assert "evidence_standard" in health_res.json()
 
-print("\n" + "=" * 75)
-print("ALL 5 PRESETS PROCESSED AND VERIFIED END-TO-END!")
-print("=" * 75)
+        presets_res = client.get("/api/presets")
+        assert presets_res.status_code == 200
+        assert len(presets_res.json()) == 5
+
+        rules_res = client.get("/api/rules")
+        assert rules_res.status_code == 200
+        assert len(rules_res.json()["rules"]) == 10
+
+        for filename, category, area, expected_status in expected_cases:
+            mock_reader.current_tokens = PRESET_MOCK_TOKENS[filename]
+            preset_path = os.path.join(BACKEND_DIR, "presets", filename)
+            assert os.path.exists(preset_path)
+
+            with open(preset_path, "rb") as f:
+                scan_res = client.post(
+                    "/api/scan",
+                    files={"file": (filename, f, "image/jpeg")},
+                    data={
+                        "category": category,
+                        "surface_area": area,
+                        "user_role": "INSPECTOR",
+                        "user_identifier": "PYTEST_PRESET_SUITE",
+                        "state": "Maharashtra",
+                        "district": "Mumbai City",
+                    },
+                )
+
+            assert scan_res.status_code == 200, scan_res.text
+            data = scan_res.json()
+            assert data["compliance_status"] == expected_status, f"{filename}: {data['rules']}"
+            assert data["category"] == category
+            assert data["area"] == float(area)
+            assert data["report_pdf_url"].startswith("/reports/")
+
+            pdf_res = client.get(data["report_pdf_url"])
+            assert pdf_res.status_code == 200
+            assert pdf_res.headers["content-type"] == "application/pdf"
+
+        hist_res = client.get("/api/inspections")
+        assert hist_res.status_code == 200
+        items = hist_res.json()
+        assert len(items) >= 5
+        assert all("category" in it and "area" in it for it in items)

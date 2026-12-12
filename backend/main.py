@@ -30,6 +30,16 @@ from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
 from reportlab.lib import colors
 
+BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+if BACKEND_DIR not in sys.path:
+    sys.path.insert(0, BACKEND_DIR)
+
+DATA_DIR = os.path.abspath(os.getenv("PANOPTES_DATA_DIR", BACKEND_DIR))
+UPLOAD_DIR = os.path.join(DATA_DIR, "uploads")
+REPORT_DIR = os.path.join(DATA_DIR, "reports")
+MODEL_DIR = os.path.abspath(os.getenv("PANOPTES_MODEL_DIR", os.path.join(BACKEND_DIR, "models")))
+PRESET_DIR = os.path.join(BACKEND_DIR, "presets")
+
 from database import engine, get_db, InspectionRecord, ComplianceRule, FontHeightThreshold, seed_database
 
 # ---------------------------------------------------------------------------
@@ -57,8 +67,17 @@ def init_ocr_engine():
 
     # 2. EasyOCR as robust offline CPU pre-warmed fallback
     try:
-        os.makedirs("./models", exist_ok=True)
-        easyocr_reader = easyocr.Reader(['en'], gpu=False, model_storage_directory="./models", download_enabled=True)
+        os.makedirs(MODEL_DIR, exist_ok=True)
+        has_local_weights = (
+            os.path.exists(os.path.join(MODEL_DIR, "craft_mlt_25k.pth"))
+            and os.path.exists(os.path.join(MODEL_DIR, "english_g2.pth"))
+        )
+        easyocr_reader = easyocr.Reader(
+            ['en'],
+            gpu=False,
+            model_storage_directory=MODEL_DIR,
+            download_enabled=not has_local_weights,
+        )
         # Pre-warmup
         dummy = np.zeros((80, 240, 3), dtype=np.uint8)
         easyocr_reader.readtext(dummy, batch_size=4, decoder='greedy')
@@ -114,30 +133,31 @@ app.add_middleware(
     expose_headers=["*"]
 )
 
-os.makedirs("uploads", exist_ok=True)
-os.makedirs("reports", exist_ok=True)
-os.makedirs("models", exist_ok=True)
-os.makedirs("presets", exist_ok=True)
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+os.makedirs(REPORT_DIR, exist_ok=True)
+os.makedirs(MODEL_DIR, exist_ok=True)
+os.makedirs(PRESET_DIR, exist_ok=True)
 
-app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
-app.mount("/reports", StaticFiles(directory="reports"), name="reports")
-app.mount("/presets", StaticFiles(directory="presets"), name="presets")
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
+app.mount("/reports", StaticFiles(directory=REPORT_DIR), name="reports")
+app.mount("/presets", StaticFiles(directory=PRESET_DIR), name="presets")
 
 @app.get("/api/v1/health")
 @app.get("/api/health")
 def health_check():
-    """System health & diagnostic telemetry for judiciary and inspection officers."""
+    """System health & diagnostic telemetry for inspection officers and monitoring."""
+    db_kind = "PostgreSQL" if not engine.url.drivername.startswith("sqlite") else "SQLite WAL Engine"
     return {
         "status": "ONLINE",
         "node_id": "26034-DOCA-CENTRAL-AI",
-        "service": "National Legal Metrology Enforcement AI Engine",
+        "service": "Panoptes Legal Metrology Enforcement AI Engine",
         "authority": "Department of Consumer Affairs (DoCA), Government of India",
         "statutory_act": "Legal Metrology Act, 2009 & Packaged Commodities Rules, 2011",
+        "pcr_rules_version": "PCR 2011 (Amended 2024)",
+        "evidence_standard": "Section 63 BSA 2023 / Section 65B IEA 1872",
         "evidence_framework": "Section 63 Bharatiya Sakshya Adhiniyam, 2023 / Section 65B Indian Evidence Act",
         "ocr_engine": ocr_engine_name,
-        "database": "SQLite WAL Engine (Connected)",
-        "swagger_docs": "http://127.0.0.1:8000/docs",
-        "redoc_docs": "http://127.0.0.1:8000/redoc",
+        "database": f"{db_kind} (Connected)",
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
 
@@ -337,7 +357,7 @@ def detect_symbols(img_bgr: np.ndarray, full_text: str) -> List[Dict[str, Any]]:
     has_qr_symbol = False
     try:
         qr_detector = cv2.QRCodeDetector()
-        _, qr_pts, _ = qr_detector.detectAndDecode(img)
+        _, qr_pts, _ = qr_detector.detectAndDecode(img_bgr)
         if qr_pts is not None and len(qr_pts) > 0:
             p_arr = qr_pts[0]
             bbox = [[int(pt[0]), int(pt[1])] for pt in p_arr]
@@ -1314,16 +1334,6 @@ def run_compliance_pipeline(
 # ---------------------------------------------------------------------------
 # API ENDPOINTS
 # ---------------------------------------------------------------------------
-@app.get("/api/health")
-def health_check():
-    return {
-        "status": "online",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "ocr_engine": ocr_engine_name,
-        "evidence_standard": "Section 63 BSA 2023 / Section 65B IEA 1872",
-        "pcr_rules_version": "PCR 2011 (Amended 2024)"
-    }
-
 @app.get("/api/rules")
 def get_compliance_rules(db: Session = Depends(get_db)):
     """Retrieves all statutory PCR 2011 compliance rules and Table II thresholds."""
@@ -1379,9 +1389,9 @@ async def scan_package(
             img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
 
         file_id = str(uuid.uuid4())
-        ext = file.filename.split(".")[-1] if "." in file.filename else "jpg"
+        ext = file.filename.split(".")[-1] if (file.filename and "." in file.filename) else "jpg"
         saved_filename = f"{file_id}.{ext}"
-        saved_path = os.path.join("uploads", saved_filename)
+        saved_path = os.path.join(UPLOAD_DIR, saved_filename)
         with open(saved_path, "wb") as f:
             f.write(content)
 
@@ -1505,7 +1515,7 @@ async def scan_package(
             record.case_id = f"DoCA-LM-2026-{record.id:04d}"
 
             pdf_filename = f"Audit_Report_{record.id}.pdf"
-            pdf_path = os.path.join("reports", pdf_filename)
+            pdf_path = os.path.join(REPORT_DIR, pdf_filename)
             generate_forensic_pdf_report(
                 record.id,
                 saved_path,
@@ -1558,6 +1568,10 @@ async def scan_package(
             "user_identifier": str(user_identifier),
             "brand": brand,
             "category": str(category),
+            "area": area_float,
+            "state": str(state or "National"),
+            "district": str(district or "General"),
+            "pincode": str(pincode or "110001"),
             "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
             "image_url": f"/uploads/{saved_filename}",
             "report_pdf_url": f"/reports/Audit_Report_{db_id}.pdf",
@@ -1566,6 +1580,7 @@ async def scan_package(
             "is_compliant": bool(pipeline_result["is_compliant"]),
             "compliance_status": str(pipeline_result["compliance_status"]),
             "total_violations": int(pipeline_result["total_violations"]),
+            "extracted_text": " ".join(raw_lines),
             "rules": pipeline_result["rules"],
             "symbols": detected_symbols,
             "detections": ocr_data
@@ -1584,11 +1599,20 @@ def get_inspections(db: Session = Depends(get_db)):
             "caseId": r.case_id or f"DoCA-LM-2026-{r.id:04d}",
             "userRole": r.user_role,
             "userIdentifier": r.user_identifier,
-            "time": r.timestamp.strftime("%Y-%m-%d %H:%M"),
+            "time": r.timestamp.strftime("%Y-%m-%d %H:%M") if r.timestamp else "",
+            "timestamp": r.timestamp.isoformat() if r.timestamp else None,
             "brand": r.brand_name,
+            "category": r.commodity_category or "FOOD",
+            "area": r.package_area_sq_cm if r.package_area_sq_cm is not None else 120.0,
+            "state": r.state,
+            "district": r.district,
+            "pincode": r.pincode,
             "location": f"{r.district}, {r.state}",
             "status": r.compliance_status or ("PASS" if r.is_compliant else "FAIL"),
+            "is_compliant": bool(r.is_compliant),
+            "total_violations": int(r.total_violations or 0),
             "violations": "None (Compliant)" if r.is_compliant else f"{r.total_violations} Violations",
+            "evidence_sha256": r.evidence_sha256,
             "pdf_url": f"/reports/Audit_Report_{r.id}.pdf"
         } for r in records]
     except Exception as e:
