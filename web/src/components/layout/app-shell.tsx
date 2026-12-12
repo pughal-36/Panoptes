@@ -119,11 +119,17 @@ function SidebarNav({
               className={cn(
                 "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                 active
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                  : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                  ? "border border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground shadow-xs"
+                  : "text-sidebar-foreground/85 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
               )}
             >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <Icon
+                className={cn(
+                  "h-4 w-4 shrink-0",
+                  active ? "text-sidebar-primary" : "text-sidebar-foreground/75"
+                )}
+                aria-hidden="true"
+              />
               <span>{item.label}</span>
             </Link>
           );
@@ -244,9 +250,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               className={cn(
                 "hidden items-center gap-1.5 text-xs font-medium sm:inline-flex",
                 healthError
-                  ? "border-[var(--status-fail)]/30 bg-[var(--status-fail-surface)] text-[var(--status-fail)]"
+                  ? "border-[var(--status-fail-border)] bg-[var(--status-fail-surface)] text-[var(--status-fail)]"
                   : health
-                  ? "border-[var(--status-pass)]/30 bg-[var(--status-pass-surface)] text-[var(--status-pass)]"
+                  ? "border-[var(--status-pass-border)] bg-[var(--status-pass-surface)] text-[var(--status-pass)]"
                   : "text-muted-foreground"
               )}
             >

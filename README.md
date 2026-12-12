@@ -65,6 +65,17 @@ npm run dev
 
 Open `http://127.0.0.1:3000`.
 
+### Optional Local Demo Accounts (Non-Production Only)
+
+By default, no demo user accounts are created automatically. For local Windows development and walkthroughs, set `PANOPTES_SEED_DEMO_ACCOUNTS=true` in `backend/.env` (`PANOPTES_ENV` unset or `development`) and restart the backend to idempotently seed:
+
+| Role | Username | Password |
+|---|---|---|
+| `CITIZEN` | `demo.citizen` | `PanoptesDemo#2026` |
+| `INSPECTOR` | `demo.inspector` | `PanoptesInsp#2026` |
+
+Demo seeding is disabled automatically when `PANOPTES_ENV=production`. Never enable `PANOPTES_SEED_DEMO_ACCOUNTS=true` in production.
+
 ### 3. Running Tests & Checks
 
 ```powershell

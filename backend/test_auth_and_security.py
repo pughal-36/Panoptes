@@ -118,3 +118,51 @@ def test_upload_validation_and_path_traversal_guards(monkeypatch):
 
         traversal = client.get("/api/files/uploads/..%2Fmain.py", headers=headers)
         assert traversal.status_code in (400, 404)
+
+
+def test_idempotent_demo_account_seeding_and_login(monkeypatch):
+    from app.db.seed import seed_demo_accounts
+    from app.db.models import UserAccount
+    from app.db.session import SessionLocal
+
+    monkeypatch.setattr(main, "init_ocr_engine", lambda: None)
+
+    # Guard: production environment must never seed default demo credentials
+    monkeypatch.setenv("PANOPTES_ENV", "production")
+    monkeypatch.setenv("PANOPTES_SEED_DEMO_ACCOUNTS", "true")
+    seed_demo_accounts()
+    db = SessionLocal()
+    try:
+        assert db.query(UserAccount).filter(UserAccount.username == "demo.citizen").first() is None
+    finally:
+        db.close()
+
+    # Non-production opt-in: repeatable seed creates both CITIZEN and INSPECTOR demo users
+    monkeypatch.setenv("PANOPTES_ENV", "development")
+    monkeypatch.setenv("PANOPTES_SEED_DEMO_ACCOUNTS", "true")
+    seed_demo_accounts()
+    seed_demo_accounts()
+
+    with TestClient(main.app) as client:
+        cit_login = client.post(
+            "/api/auth/login",
+            json={"username": "demo.citizen", "password": "PanoptesDemo#2026"},
+        )
+        assert cit_login.status_code == 200, cit_login.text
+        cit_data = cit_login.json()
+        assert cit_data["user"]["role"] == "CITIZEN"
+
+        insp_login = client.post(
+            "/api/auth/login",
+            json={"username": "demo.inspector", "password": "PanoptesInsp#2026"},
+        )
+        assert insp_login.status_code == 200, insp_login.text
+        insp_data = insp_login.json()
+        assert insp_data["user"]["role"] == "INSPECTOR"
+
+        # Verify /api/auth/me and RBAC distinction
+        cit_headers = {"Authorization": f"Bearer {cit_data['access_token']}"}
+        insp_headers = {"Authorization": f"Bearer {insp_data['access_token']}"}
+        assert client.get("/api/auth/me", headers=cit_headers).json()["role"] == "CITIZEN"
+        assert client.get("/api/auth/me", headers=insp_headers).json()["role"] == "INSPECTOR"
+        assert client.delete("/api/inspections/clear/all", headers=cit_headers).status_code == 403

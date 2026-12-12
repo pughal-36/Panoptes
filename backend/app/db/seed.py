@@ -117,8 +117,69 @@ FONT_THRESHOLDS: List[Dict[str, float]] = [
 ]
 
 
+def seed_demo_accounts(session_factory=SessionLocal) -> None:
+    """
+    Idempotently seeds non-production demo CITIZEN and INSPECTOR accounts
+    when PANOPTES_SEED_DEMO_ACCOUNTS=true and PANOPTES_ENV is not production.
+    Never overwrites or resets existing accounts.
+    """
+    env_mode = os.getenv("PANOPTES_ENV", os.getenv("RAILWAY_ENVIRONMENT", "")).strip().lower()
+    if env_mode in {"production", "prod"}:
+        return
+    if os.getenv("PANOPTES_SEED_DEMO_ACCOUNTS", "false").strip().lower() != "true":
+        return
+
+    demo_accounts = [
+        {
+            "username": os.getenv("PANOPTES_DEMO_CITIZEN_USERNAME", "demo.citizen").strip().lower(),
+            "password": os.getenv("PANOPTES_DEMO_CITIZEN_PASSWORD", "PanoptesDemo#2026"),
+            "display_name": "Demo Citizen",
+            "role": "CITIZEN",
+            "state": "Maharashtra",
+            "district": "Mumbai City",
+        },
+        {
+            "username": os.getenv("PANOPTES_DEMO_INSPECTOR_USERNAME", "demo.inspector").strip().lower(),
+            "password": os.getenv("PANOPTES_DEMO_INSPECTOR_PASSWORD", "PanoptesInsp#2026"),
+            "display_name": "Demo Inspector",
+            "role": "INSPECTOR",
+            "state": "Delhi",
+            "district": "New Delhi",
+        },
+    ]
+
+    db = session_factory()
+    try:
+        for acct in demo_accounts:
+            if not acct["username"] or not acct["password"]:
+                continue
+            existing = (
+                db.query(UserAccount)
+                .filter(UserAccount.username == acct["username"])
+                .first()
+            )
+            if not existing:
+                db.add(
+                    UserAccount(
+                        username=acct["username"],
+                        display_name=acct["display_name"],
+                        password_hash=hash_password(acct["password"]),
+                        role=acct["role"],
+                        state=acct["state"],
+                        district=acct["district"],
+                        is_active=True,
+                    )
+                )
+        db.commit()
+    except Exception as exc:
+        print("[DEMO SEED ERROR]:", exc)
+        db.rollback()
+    finally:
+        db.close()
+
+
 def seed_database(session_factory=SessionLocal) -> None:
-    """Idempotently seed PCR 2011 rules, Table II font thresholds, and optional env-configured inspector."""
+    """Idempotently seed PCR 2011 rules, Table II font thresholds, and optional env-configured accounts."""
     db = session_factory()
     try:
         existing_keys = {
@@ -133,7 +194,7 @@ def seed_database(session_factory=SessionLocal) -> None:
             for th in FONT_THRESHOLDS:
                 db.add(FontHeightThreshold(**th))
 
-        inspector_user = os.getenv("PANOPTES_BOOTSTRAP_INSPECTOR_USERNAME", "").strip()
+        inspector_user = os.getenv("PANOPTES_BOOTSTRAP_INSPECTOR_USERNAME", "").strip().lower()
         inspector_pass = os.getenv("PANOPTES_BOOTSTRAP_INSPECTOR_PASSWORD", "").strip()
         if inspector_user and inspector_pass:
             existing_user = (
@@ -163,3 +224,9 @@ def seed_database(session_factory=SessionLocal) -> None:
         db.rollback()
     finally:
         db.close()
+
+    seed_demo_accounts(session_factory=session_factory)
+
+
+if __name__ == "__main__":
+    seed_database()

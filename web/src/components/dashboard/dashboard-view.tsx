@@ -144,7 +144,9 @@ export function DashboardView() {
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 Total Inspections
               </CardTitle>
-              <ClipboardList className="h-4 w-4 text-muted-foreground" />
+              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-muted text-foreground">
+                <ClipboardList className="h-4 w-4" />
+              </span>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold tabular-nums">{metrics.total}</div>
@@ -161,7 +163,9 @@ export function DashboardView() {
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 Passed Checks
               </CardTitle>
-              <CheckCircle2 className="h-4 w-4 text-[var(--status-pass)]" />
+              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--status-pass-surface)] text-[var(--status-pass)]">
+                <CheckCircle2 className="h-4 w-4" />
+              </span>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold tabular-nums text-[var(--status-pass)]">
@@ -178,7 +182,9 @@ export function DashboardView() {
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 Failed Inspections
               </CardTitle>
-              <XCircle className="h-4 w-4 text-[var(--status-fail)]" />
+              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--status-fail-surface)] text-[var(--status-fail)]">
+                <XCircle className="h-4 w-4" />
+              </span>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold tabular-nums text-[var(--status-fail)]">
@@ -195,7 +201,9 @@ export function DashboardView() {
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 Manual Review Required
               </CardTitle>
-              <AlertTriangle className="h-4 w-4 text-[var(--status-review)]" />
+              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--status-review-surface)] text-[var(--status-review)]">
+                <AlertTriangle className="h-4 w-4" />
+              </span>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold tabular-nums text-[var(--status-review)]">
@@ -231,14 +239,14 @@ export function DashboardView() {
               {metrics.review > 0 && (
                 <div
                   style={{ width: `${(metrics.review / metrics.total) * 100}%` }}
-                  className="bg-[var(--status-review)]"
+                  className="bg-[var(--secondary)]"
                   title={`REVIEW: ${metrics.review}`}
                 />
               )}
               {metrics.failed > 0 && (
                 <div
                   style={{ width: `${(metrics.failed / metrics.total) * 100}%` }}
-                  className="bg-[var(--status-fail)]"
+                  className="bg-[var(--primary)]"
                   title={`FAIL: ${metrics.failed}`}
                 />
               )}
