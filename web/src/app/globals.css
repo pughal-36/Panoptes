@@ -79,11 +79,11 @@
   --accent: #f0b67f;
   --accent-foreground: #26180a;
 
-  /* Muted & Borders: Sand Dune (#d6d1b1) borders with #D9FFF5 surfaces */
+  /* Muted & Borders: Black (#000000) borders with #D9FFF5 surfaces */
   --muted: #D9FFF5;
   --muted-foreground: #464434;
-  --border: #d6d1b1;
-  --input: #bfb995;
+  --border: #000000;
+  --input: #000000;
   --ring: #fe5f55;
 
   /* Destructive text/actions derived from Vibrant Coral for crisp legibility */
@@ -107,14 +107,14 @@
   --status-exempt-surface: #D9FFF5;
   --status-exempt-border: #a59d76;
 
-  /* Sidebar: Unified #D9FFF5 surface with Sand Dune border & Vibrant Coral accent */
+  /* Sidebar: Unified #D9FFF5 surface with Black border & Vibrant Coral accent */
   --sidebar: #D9FFF5;
   --sidebar-foreground: #1e201b;
   --sidebar-primary: #fe5f55;
   --sidebar-primary-foreground: #1f1413;
   --sidebar-accent: #D9FFF5;
   --sidebar-accent-foreground: #1e201b;
-  --sidebar-border: #d6d1b1;
+  --sidebar-border: #000000;
   --sidebar-ring: #fe5f55;
 }
 
