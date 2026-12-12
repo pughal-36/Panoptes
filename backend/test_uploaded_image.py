@@ -1,7 +1,6 @@
 import os
 import sys
 import cv2
-import numpy as np
 from fastapi.testclient import TestClient
 
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -9,6 +8,7 @@ if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
 
 import main
+from conftest import make_citizen_headers
 
 
 class _RotatedMockReader:
@@ -16,8 +16,6 @@ class _RotatedMockReader:
 
     def readtext(self, image, **kwargs):
         h, w = image.shape[:2]
-        # Preset soap_125g.jpg is 900x750; rotated 90 CW becomes 750x900 (h > w).
-        # Rotating 270 (90 CCW) restores landscape orientation (w > h).
         if w > h:
             return [
                 ([[30, 95], [600, 95], [600, 130], [30, 130]], "SANTOOR NATURAL SANDAL SOAP", 0.96),
@@ -48,14 +46,14 @@ def test_rotated_soap_upload_recovers_orientation(monkeypatch):
     monkeypatch.setattr(main, "easyocr_reader", _RotatedMockReader())
 
     with TestClient(main.app) as client:
+        headers = make_citizen_headers(client)
         res = client.post(
             "/api/scan",
+            headers=headers,
             files={"file": ("soap_rotated.jpg", encoded.tobytes(), "image/jpeg")},
             data={
                 "category": "SOAP",
                 "surface_area": "60.0",
-                "user_role": "INSPECTOR",
-                "user_identifier": "TEST_ORIENTATION",
                 "state": "Karnataka",
                 "district": "Bengaluru Urban",
             },

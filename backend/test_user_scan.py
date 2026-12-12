@@ -9,6 +9,7 @@ if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
 
 import main
+from conftest import make_inspector_headers
 
 
 class _FontTierMockReader:
@@ -26,9 +27,6 @@ class _FontTierMockReader:
             "Consumer Care: 1800-111-2222",
             "100% Vegetarian",
         ]
-        # Height 10px on 800x600:
-        # At area=95 cm2: mm_per_px = sqrt(9500 / 480000) = 0.1407 -> 1.41 mm vs 1.5 mm req => REVIEW
-        # At area=120 cm2: mm_per_px = sqrt(12000 / 480000) = 0.1581 -> 1.58 mm vs 2.5 mm req => FAIL
         return [
             ([[20, 20 + i * 30], [420, 20 + i * 30], [420, 30 + i * 30], [20, 30 + i * 30]], line, 0.96)
             for i, line in enumerate(lines)
@@ -45,10 +43,13 @@ def test_surface_area_font_tiers_and_history_lifecycle(monkeypatch):
     assert ok
 
     with TestClient(main.app) as client:
+        headers = make_inspector_headers()
+
         res_95 = client.post(
             "/api/scan",
+            headers=headers,
             files={"file": ("test_95.jpg", encoded.tobytes(), "image/jpeg")},
-            data={"surface_area": "95.0", "category": "FOOD", "user_identifier": "AREA_TEST"},
+            data={"surface_area": "95.0", "category": "FOOD"},
         )
         assert res_95.status_code == 200
         d95 = res_95.json()
@@ -57,14 +58,18 @@ def test_surface_area_font_tiers_and_history_lifecycle(monkeypatch):
 
         res_120 = client.post(
             "/api/scan",
+            headers=headers,
             files={"file": ("test_120.jpg", encoded.tobytes(), "image/jpeg")},
-            data={"surface_area": "120.0", "category": "FOOD", "user_identifier": "AREA_TEST"},
+            data={"surface_area": "120.0", "category": "FOOD"},
         )
         assert res_120.status_code == 200
         d120 = res_120.json()
         assert d120["rules"]["font_compliance"]["status"] == "FAIL"
         assert d120["compliance_status"] == "FAIL"
 
-        del_res = client.delete(f"/api/inspections/{d120['inspection_id']}")
+        del_res = client.delete(
+            f"/api/inspections/{d120['inspection_id']}",
+            headers=headers,
+        )
         assert del_res.status_code == 200
         assert del_res.json()["status"] == "success"

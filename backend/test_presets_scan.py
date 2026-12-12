@@ -7,6 +7,7 @@ if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
 
 import main
+from conftest import make_inspector_headers
 
 PRESET_MOCK_TOKENS = {
     "atta_1kg.jpg": [
@@ -92,6 +93,8 @@ def test_presets_api_end_to_end_mocked_ocr(monkeypatch):
     ]
 
     with TestClient(main.app) as client:
+        headers = make_inspector_headers()
+
         health_res = client.get("/api/health")
         assert health_res.status_code == 200
         assert "evidence_standard" in health_res.json()
@@ -112,12 +115,11 @@ def test_presets_api_end_to_end_mocked_ocr(monkeypatch):
             with open(preset_path, "rb") as f:
                 scan_res = client.post(
                     "/api/scan",
+                    headers=headers,
                     files={"file": (filename, f, "image/jpeg")},
                     data={
                         "category": category,
                         "surface_area": area,
-                        "user_role": "INSPECTOR",
-                        "user_identifier": "PYTEST_PRESET_SUITE",
                         "state": "Maharashtra",
                         "district": "Mumbai City",
                     },
@@ -130,11 +132,15 @@ def test_presets_api_end_to_end_mocked_ocr(monkeypatch):
             assert data["area"] == float(area)
             assert data["report_pdf_url"].startswith("/reports/")
 
-            pdf_res = client.get(data["report_pdf_url"])
+            pdf_res = client.get(data["report_pdf_url"], headers=headers)
             assert pdf_res.status_code == 200
             assert pdf_res.headers["content-type"] == "application/pdf"
 
-        hist_res = client.get("/api/inspections")
+            detail_res = client.get(f"/api/inspections/{data['inspection_id']}", headers=headers)
+            assert detail_res.status_code == 200
+            assert detail_res.json()["caseId"] == data["case_id"]
+
+        hist_res = client.get("/api/inspections", headers=headers)
         assert hist_res.status_code == 200
         items = hist_res.json()
         assert len(items) >= 5

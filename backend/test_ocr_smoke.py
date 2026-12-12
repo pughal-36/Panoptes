@@ -7,6 +7,8 @@ if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
 
 import main
+from app.services import ocr as ocr_service
+from conftest import make_citizen_headers
 
 
 def test_offline_easyocr_smoke_on_tracked_preset():
@@ -18,16 +20,16 @@ def test_offline_easyocr_smoke_on_tracked_preset():
     assert os.path.exists(preset_path)
 
     with TestClient(main.app) as client:
-        assert main.easyocr_reader is not None, "EasyOCR failed to initialize from local weights"
+        assert ocr_service.easyocr_reader is not None, "EasyOCR failed to initialize from local weights"
+        headers = make_citizen_headers(client)
         with open(preset_path, "rb") as f:
             res = client.post(
                 "/api/scan",
+                headers=headers,
                 files={"file": ("atta_1kg.jpg", f, "image/jpeg")},
                 data={
                     "category": "FOOD",
                     "surface_area": "140.0",
-                    "user_role": "INSPECTOR",
-                    "user_identifier": "OFFLINE_SMOKE",
                     "state": "West Bengal",
                     "district": "Kolkata",
                 },
