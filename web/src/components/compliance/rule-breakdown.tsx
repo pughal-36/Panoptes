@@ -212,7 +212,7 @@ export function RuleBreakdown({
                         ({rule.key || key})
                       </span>
                       {rule.error_code && (
-                        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">
+                        <span className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[11px] text-foreground">
                           {rule.error_code}
                         </span>
                       )}

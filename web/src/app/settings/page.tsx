@@ -134,7 +134,7 @@ export default function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <div className="rounded-md border border-border bg-muted/30 p-3 text-xs space-y-1">
+            <div className="rounded-md border border-border bg-background p-3 text-xs space-y-1">
               <p>
                 <strong>Signed-in User:</strong>{" "}
                 {user ? `${user.display_name} (@${user.username})` : "Not signed in"}

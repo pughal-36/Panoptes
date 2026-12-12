@@ -119,8 +119,8 @@ function SidebarNav({
               className={cn(
                 "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                 active
-                  ? "border border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground shadow-xs"
-                  : "text-sidebar-foreground/85 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                  ? "border border-sidebar-primary bg-sidebar-accent text-sidebar-accent-foreground"
+                  : "border border-transparent text-sidebar-foreground/85 hover:border-sidebar-border hover:text-sidebar-foreground"
               )}
             >
               <Icon
@@ -188,7 +188,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Main content area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border bg-card/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/85 lg:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border bg-card px-4 lg:px-6">
           <div className="flex min-w-0 items-center gap-3">
             {/* Mobile menu trigger */}
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>

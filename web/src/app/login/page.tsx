@@ -35,8 +35,10 @@ export default function LoginPage() {
   const [regUser, setRegUser] = useState("");
   const [regPass, setRegPass] = useState("");
   const [regDisplay, setRegDisplay] = useState("");
-  const [regState, setRegState] = useState("Delhi");
-  const [regDistrict, setRegDistrict] = useState("New Delhi");
+  const [regState, setRegState] = useState("Tamil Nadu");
+  const [regDistrict, setRegDistrict] = useState(
+    INDIA_GEOGRAPHY["Tamil Nadu"][0]
+  );
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -182,7 +184,7 @@ export default function LoginPage() {
                       <SelectTrigger id="reg-state">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent position="popper" className="max-h-72">
                         {INDIAN_STATES.map((st) => (
                           <SelectItem key={st} value={st}>
                             {st}
@@ -197,7 +199,7 @@ export default function LoginPage() {
                       <SelectTrigger id="reg-district">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent position="popper" className="max-h-72">
                         {(INDIA_GEOGRAPHY[regState] ?? ["General Division"]).map(
                           (d) => (
                             <SelectItem key={d} value={d}>

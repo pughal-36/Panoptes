@@ -144,7 +144,7 @@ export function DashboardView() {
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 Total Inspections
               </CardTitle>
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-muted text-foreground">
+              <span className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-foreground">
                 <ClipboardList className="h-4 w-4" />
               </span>
             </CardHeader>
@@ -163,7 +163,7 @@ export function DashboardView() {
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 Passed Checks
               </CardTitle>
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--status-pass-surface)] text-[var(--status-pass)]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--status-pass-border)] bg-[var(--status-pass-surface)] text-[var(--status-pass)]">
                 <CheckCircle2 className="h-4 w-4" />
               </span>
             </CardHeader>
@@ -182,7 +182,7 @@ export function DashboardView() {
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 Failed Inspections
               </CardTitle>
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--status-fail-surface)] text-[var(--status-fail)]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--status-fail-border)] bg-[var(--status-fail-surface)] text-[var(--status-fail)]">
                 <XCircle className="h-4 w-4" />
               </span>
             </CardHeader>
@@ -201,7 +201,7 @@ export function DashboardView() {
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 Manual Review Required
               </CardTitle>
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--status-review-surface)] text-[var(--status-review)]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--status-review-border)] bg-[var(--status-review-surface)] text-[var(--status-review)]">
                 <AlertTriangle className="h-4 w-4" />
               </span>
             </CardHeader>
@@ -228,7 +228,7 @@ export function DashboardView() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
-            <div className="flex h-3 w-full overflow-hidden rounded-full bg-muted">
+            <div className="flex h-3 w-full overflow-hidden rounded-full border border-border bg-background">
               {metrics.passed > 0 && (
                 <div
                   style={{ width: `${(metrics.passed / metrics.total) * 100}%` }}
@@ -359,7 +359,7 @@ export function DashboardView() {
                 <Link
                   key={preset.id}
                   href={`/inspections/new?preset=${encodeURIComponent(preset.id)}`}
-                  className="flex items-start justify-between gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-muted/60"
+                  className="flex items-start justify-between gap-3 rounded-lg border border-border bg-card p-3 transition-colors hover:border-primary"
                 >
                   <div className="min-w-0">
                     <div className="truncate text-sm font-medium text-foreground">

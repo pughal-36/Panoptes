@@ -61,12 +61,12 @@
   --palette-tea: #c7efcf;
   --palette-beige: #eef5db;
 
-  /* Semantic Light Surface & Ink Tokens (WCAG AA+ contrast) */
+  /* Semantic Light Surface & Ink Tokens (Unified #D9FFF5 Background) */
   --background: #D9FFF5;
   --foreground: #1e201b;
-  --card: #eef5db;
+  --card: #D9FFF5;
   --card-foreground: #1e201b;
-  --popover: #f5f9e8;
+  --popover: #D9FFF5;
   --popover-foreground: #1e201b;
 
   /* Primary: Vibrant Coral (#fe5f55) paired with dark ink for >= 4.9:1 contrast */
@@ -79,42 +79,42 @@
   --accent: #f0b67f;
   --accent-foreground: #26180a;
 
-  /* Muted & Borders: Sand Dune (#d6d1b1) */
-  --muted: #d6d1b1;
+  /* Muted & Borders: Black (#000000) borders with #D9FFF5 surfaces */
+  --muted: #D9FFF5;
   --muted-foreground: #464434;
-  --border: #d6d1b1;
-  --input: #bfb995;
+  --border: #000000;
+  --input: #000000;
   --ring: #fe5f55;
 
-  /* Destructive text/actions derived from Vibrant Coral for crisp legibility on Beige */
+  /* Destructive text/actions derived from Vibrant Coral for crisp legibility */
   --destructive: #9c221b;
   --radius: 0.5rem;
 
-  /* Panoptes Compliance Status Tokens (paired with icons in StatusBadge) */
+  /* Panoptes Compliance Status Tokens (text, icons, borders on #D9FFF5) */
   --status-pass: #154d27;
-  --status-pass-surface: #c7efcf;
-  --status-pass-border: #76be86;
+  --status-pass-surface: #D9FFF5;
+  --status-pass-border: #4ea568;
 
   --status-fail: #9c221b;
-  --status-fail-surface: #fbd8d5;
+  --status-fail-surface: #D9FFF5;
   --status-fail-border: #fe5f55;
 
   --status-review: #5c3207;
-  --status-review-surface: #f0b67f;
+  --status-review-surface: #D9FFF5;
   --status-review-border: #c58447;
 
   --status-exempt: #363425;
-  --status-exempt-surface: #d6d1b1;
-  --status-exempt-border: #aba47e;
+  --status-exempt-surface: #D9FFF5;
+  --status-exempt-border: #a59d76;
 
-  /* Sidebar: Sand Dune surface with Beige active state and Vibrant Coral accent */
-  --sidebar: #d6d1b1;
+  /* Sidebar: Unified #D9FFF5 surface with Black border & Vibrant Coral accent */
+  --sidebar: #D9FFF5;
   --sidebar-foreground: #1e201b;
   --sidebar-primary: #fe5f55;
   --sidebar-primary-foreground: #1f1413;
-  --sidebar-accent: #eef5db;
+  --sidebar-accent: #D9FFF5;
   --sidebar-accent-foreground: #1e201b;
-  --sidebar-border: #bfb993;
+  --sidebar-border: #000000;
   --sidebar-ring: #fe5f55;
 }
 

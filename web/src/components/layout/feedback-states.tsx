@@ -59,7 +59,7 @@ export function EmptyState({
   return (
     <Card className="border-dashed">
       <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-        <div className="mb-3 rounded-full bg-muted p-3 text-muted-foreground">
+        <div className="mb-3 rounded-full border border-border bg-background p-3 text-muted-foreground">
           <Inbox className="h-6 w-6" aria-hidden="true" />
         </div>
         <h3 className="text-base font-semibold text-foreground">{title}</h3>
