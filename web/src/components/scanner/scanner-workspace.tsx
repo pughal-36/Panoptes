@@ -68,7 +68,7 @@ export function ScannerWorkspace() {
   const [districtOverride, setDistrictOverride] = useState<string | null>(null);
   const stateName =
     stateOverride ??
-    (user?.state && INDIA_GEOGRAPHY[user.state] ? user.state : "Delhi");
+    (user?.state && INDIA_GEOGRAPHY[user.state] ? user.state : "Tamil Nadu");
   const availableDistricts = INDIA_GEOGRAPHY[stateName] ?? ["General Division"];
   const district =
     districtOverride && availableDistricts.includes(districtOverride)
@@ -573,7 +573,7 @@ export function ScannerWorkspace() {
                   <SelectTrigger id="state-select">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent position="popper" className="max-h-72">
                     {INDIAN_STATES.map((st) => (
                       <SelectItem key={st} value={st}>
                         {st}
@@ -589,7 +589,7 @@ export function ScannerWorkspace() {
                   <SelectTrigger id="district-select">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent position="popper" className="max-h-72">
                     {(INDIA_GEOGRAPHY[stateName] ?? ["General Division"]).map(
                       (dist) => (
                         <SelectItem key={dist} value={dist}>

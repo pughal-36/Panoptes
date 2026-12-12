@@ -74,7 +74,16 @@ document.addEventListener("DOMContentLoaded", () => {
     "Punjab": ["Ludhiana", "Amritsar", "Jalandhar", "Patiala", "Bathinda", "Mohali", "Hoshiarpur", "Pathankot"],
     "Rajasthan": ["Jaipur", "Jodhpur", "Kota", "Bikaner", "Ajmer", "Udaipur", "Bhilwara", "Alwar", "Sikar"],
     "Sikkim": ["Gangtok", "Namchi", "Gyalshing", "Mangan"],
-    "Tamil Nadu": ["Chennai", "Coimbatore", "Madurai", "Tiruchirappalli", "Salem", "Tirunelveli", "Tiruppur", "Vellore", "Erode", "Thoothukudi"],
+    "Tamil Nadu": [
+      "Ariyalur", "Chengalpattu", "Chennai", "Coimbatore", "Cuddalore",
+      "Dharmapuri", "Dindigul", "Erode", "Kallakurichi", "Kancheepuram",
+      "Kanyakumari", "Karur", "Krishnagiri", "Madurai", "Mayiladuthurai",
+      "Nagapattinam", "Namakkal", "Perambalur", "Pudukottai", "Ramanathapuram",
+      "Ranipet", "Salem", "Sivaganga", "Tenkasi", "Thanjavur",
+      "The Nilgiris", "Theni", "Thirunelveli", "Thiruvallur", "Thiruvannamalai",
+      "Thiruvarur", "Thoothukudi", "Tiruchirappalli", "Tirupathur", "Tiruppur",
+      "Vellore", "Villupuram", "Virudhunagar"
+    ],
     "Telangana": ["Hyderabad", "Warangal", "Nizamabad", "Karimnagar", "Khammam", "Ramagundam", "Secunderabad"],
     "Tripura": ["West Tripura", "Agartala", "Dharmanagar", "Udaipur", "Kailashahar"],
     "Uttar Pradesh": ["Lucknow", "Kanpur", "Varanasi", "Agra", "Prayagraj", "Noida", "Ghaziabad", "Meerut", "Bareilly", "Aligarh", "Moradabad", "Gorakhpur"],
@@ -892,8 +901,8 @@ document.addEventListener("DOMContentLoaded", () => {
       opt.textContent = st;
       stateDropdown.appendChild(opt);
     }
-    stateDropdown.value = "Delhi";
-    populateDistricts("Delhi");
+    stateDropdown.value = "Tamil Nadu";
+    populateDistricts("Tamil Nadu");
   }
 
   function populateDistricts(st) {
