@@ -41,10 +41,10 @@ export function OcrEvidenceViewer({
   const hasSymbols = symbols.length > 0;
   const boxStroke =
     complianceStatus === "PASS"
-      ? "#16a34a"
+      ? "var(--status-pass)"
       : complianceStatus === "REVIEW"
-      ? "#d97706"
-      : "#dc2626";
+      ? "var(--status-review)"
+      : "var(--status-fail)";
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -138,7 +138,7 @@ export function OcrEvidenceViewer({
                           key={`sym-${i}`}
                           points={pts}
                           fill="none"
-                          stroke="#0284c7"
+                          stroke="var(--primary)"
                           strokeWidth={Math.max(3, naturalSize.w / 260)}
                         />
                       );

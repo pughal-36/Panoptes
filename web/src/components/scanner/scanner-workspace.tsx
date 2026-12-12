@@ -401,8 +401,8 @@ export function ScannerWorkspace() {
                   }}
                   className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     dragActive
-                      ? "border-primary bg-accent/50"
-                      : "border-border hover:border-primary/60 hover:bg-muted/40"
+                      ? "border-primary bg-secondary/25"
+                      : "border-border hover:border-primary/70 hover:bg-muted/35"
                   }`}
                 >
                   <Upload className="mb-3 h-8 w-8 text-muted-foreground" />
@@ -447,7 +447,7 @@ export function ScannerWorkspace() {
                       ref={videoRef}
                       autoPlay
                       playsInline
-                      className="max-h-72 w-full rounded-lg border border-border bg-black object-contain"
+                      className="max-h-72 w-full rounded-lg border border-border bg-foreground/95 object-contain"
                     />
                     <div className="flex gap-2">
                       <Button type="button" onClick={captureFromCamera}>

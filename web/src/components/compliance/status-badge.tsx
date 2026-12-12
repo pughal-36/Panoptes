@@ -22,28 +22,28 @@ const STATUS_META: Record<
     label: "PASS",
     shortLabel: "PASS",
     classes:
-      "border-[var(--status-pass)]/30 bg-[var(--status-pass-surface)] text-[var(--status-pass)]",
+      "border-[var(--status-pass-border)] bg-[var(--status-pass-surface)] text-[var(--status-pass)]",
     Icon: CheckCircle2,
   },
   FAIL: {
     label: "FAIL",
     shortLabel: "FAIL",
     classes:
-      "border-[var(--status-fail)]/30 bg-[var(--status-fail-surface)] text-[var(--status-fail)]",
+      "border-[var(--status-fail-border)] bg-[var(--status-fail-surface)] text-[var(--status-fail)]",
     Icon: XCircle,
   },
   REVIEW: {
     label: "REVIEW REQUIRED",
     shortLabel: "REVIEW",
     classes:
-      "border-[var(--status-review)]/35 bg-[var(--status-review-surface)] text-[var(--status-review)]",
+      "border-[var(--status-review-border)] bg-[var(--status-review-surface)] text-[var(--status-review)]",
     Icon: AlertTriangle,
   },
   EXEMPT: {
     label: "EXEMPT",
     shortLabel: "EXEMPT",
     classes:
-      "border-[var(--status-exempt)]/30 bg-[var(--status-exempt-surface)] text-[var(--status-exempt)]",
+      "border-[var(--status-exempt-border)] bg-[var(--status-exempt-surface)] text-[var(--status-exempt)]",
     Icon: Info,
   },
 };
