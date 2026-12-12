@@ -51,3 +51,9 @@ build/
 
 # Local agent / MCP configuration
 .agents/mcp_config.json
+
+/git
+/presets/media_1788703216192.jpg
+/presets/media_1788711950650.png
+/presets/media_1788713609195.jpg
+/presets/yippee_noodles.jpg
