@@ -1,221 +1,124 @@
----
-title: Panoptes — Legal Metrology Compliance Inspection Workspace
-emoji: ⚖️
-colorFrom: blue
-colorTo: indigo
-sdk: streamlit
-sdk_version: 1.40.0
-app_file: app.py
-pinned: false
-license: apache-2.0
-short_description: Legal Metrology PCR 2011 Statutory Compliance AI Engine
----
-
 # Panoptes
 
-**Panoptes** is a packaged-commodity label inspection and Legal Metrology compliance workspace, modernized from the upstream [`abhiramlabs/Metrology-`](https://github.com/abhiramlabs/Metrology-) project (Apache-2.0).
+**Panoptes** is a packaged-commodity label inspection and Legal Metrology compliance screening workspace, modernized from the upstream [`abhiramlabs/Metrology-`](https://github.com/abhiramlabs/Metrology-) project (Apache-2.0).
+
+> **Screening & Decision-Support Notice:** Panoptes uses EasyOCR, OpenCV, and deterministic rule checks under the Legal Metrology (Packaged Commodities) Rules, 2011 (PCR 2011). Automated OCR output is screening evidence, not an official government certification or independent legal verdict. Borderline font-height estimates or partial declarations trigger `REVIEW REQUIRED` for manual physical verification.
 
 ---
 
-## Original Upstream Overview — National Legal Metrology AI Enforcement Gateway
-### Smart India Hackathon 2026 — Problem Statement #26034
-> **"Software System to check compliance of Packaged Commodities under Legal Metrology (Packaged Commodities) Rules, 2011 by scanning products, images and labels."**
+## Architecture
+
+| Layer | Technology | Location | Target Hosting |
+|---|---|---|---|
+| Web UI | Next.js App Router, React 19, TypeScript (strict), Tailwind CSS v4, shadcn/ui | `web/` | Vercel (`Root Directory: web`) |
+| API & OCR | FastAPI, EasyOCR (CPU), OpenCV, ReportLab | `backend/` | Railway (`Root Directory: backend`) |
+| Database | SQLAlchemy 2.x + Alembic (`psycopg` v3 for PostgreSQL; SQLite WAL for local unit tests) | `backend/alembic/` | Railway PostgreSQL (private `DATABASE_URL`) |
+| File Storage | Private authorized download routes (`/uploads/*`, `/reports/*`, `/api/files/*`) | `PANOPTES_DATA_DIR` | Railway Volume (`/app/data`) |
+
+Legacy entry points (`FRONTEND/`, `app.py`, `streamlit_app.py`) remain preserved in the repository during transition.
 
 ---
 
-## 🏛️ Executive Summary
+## Key Features
 
-Under the **Legal Metrology Act, 2009** and the **Legal Metrology (Packaged Commodities) Rules, 2011 (PCR 2011)**, all pre-packaged commodities sold in the territory of India must bear statutory, tamper-proof declarations on their Principal Display Panel (PDP). Violations such as missing MRP tax declarations, non-SI units (e.g. `gm` or `ltr` instead of standard `g` or `l`), missing manufacturer addresses, missing Unit Sale Price (USP), or charging prices higher than printed MRP attract severe penal liabilities under **Section 36** (fines up to ₹25,000 for a 1st offense, ₹50,000 for a 2nd offense, and imprisonment for subsequent offenses).
-
-This repository contains a **complete, production-ready, fully deterministic compliance checking platform** built for enforcement officers and Indian consumers.
-
----
-
-## ⚡ Key Architectural Features
-
-1. **Deterministic Rule Engine (No LLM Hallucinations)**:
-   - AI is strictly restricted to text recognition, multi-orientation decoding, and visual symbol detection.
-   - The compliance verdict is 100% deterministic, executed via 10 statutory validation functions backed by a structured SQLite database.
-
-2. **Dual-Engine Robust OCR Pipeline**:
-   - Primary: **PaddleOCR (PP-OCRv4)** with text angle/direction classification (`use_angle_cls=True`) to handle vertical, curved, or rotated packaging labels.
-   - Fallback: **EasyOCR** with offline model weight caching (`models/`) and multi-orientation passes (0° and 90° CCW).
-   - In-memory RAM buffer image decoding (`cv2.imdecode`) eliminating disk locking and file I/O latency.
-   - Automatic downscaling (capping at 1200px max edge) preventing CPU RAM spikes.
-
-3. **Symbolic Decoupling & Spacing Normalization**:
-   - Decouples dot-matrix inkjet templates: `##` for MRP, `@@` for Net Qty, `@` for Packaging Date, `Δ` / `^` for Unit Sale Price.
-   - Cleans spacing variations around composite weight stamps (`155g` vs `155 g`, `105g + 50g EXTRA`), preventing division-by-zero errors in mathematical USP verification (`MRP / Net Quantity`).
-
-4. **Dedicated Regulatory Visual Symbol Detector**:
-   - **Vegetarian Symbol**: Green circular dot inside green square border (FSSAI mandatory regulation).
-   - **Non-Vegetarian Symbol**: Brown triangle / circle inside brown square.
-   - **Recycling & EPR Mark**: Plastic waste management rules & Mobius loop resin codes (PETE 1, HDPE 2).
-   - **FSSAI Food Safety Stamp**: 14-digit statutory food safety license registration.
-   - **BIS / ISI Mark**: Mandatory certification mark for electronics and electrical appliances.
-
-5. **4-Tier Statutory Compliance Statuses**:
-   - `PASS`: Certified Compliant with statutory rules.
-   - `FAIL`: Flagged Violations with specific violation error codes and statutory references.
-   - `REVIEW REQUIRED`: Ambiguous or partial declarations detected for manual officer review.
-   - `EXEMPT`: Statutory exemption applicable (e.g. **Rule 6(11) Second Proviso** for 1 kg / 1 L packs, or **Rule 26** for packs ≤ 10g / 10ml).
-
-6. **Section 63 BSA 2023 / Section 65B IEA 1872 Forensic Evidence Report**:
-   - Generates an authentic legal evidence PDF certified under **Section 63 of the Bharatiya Sakshya Adhiniyam (BSA), 2023** and **Section 65B of the Indian Evidence Act, 1872**.
-   - Cryptographic **SHA-256 digital evidence hash** embedded on the PDF.
-   - Audit Case ID badge (`DoCA-LM-2026-XXXX`).
-   - Rule-by-rule evaluation breakdown with penalty clauses under Section 36 of Legal Metrology Act, 2009.
-
-7. **12-Language Localization Engine**:
-   - Full dynamic UI and rules re-rendering in:
-     **English, Telugu (తెలుగు), Hindi (हिन्दी), Tamil (தமிழ்), Kannada (ಕನ್ನಡ), Malayalam (മലയാളം), Marathi (मराठी), Gujarati (ગુજરાતી), Bengali (বাংলা), Punjabi (ਪੰਜਾਬੀ), Odia (ଓଡ଼ିଆ), Urdu (اردو)**.
-
-8. **Interactive Metrology AI Legal Advisor**:
-   - Multi-turn conversational assistant analyzing real-world legal metrology scenarios:
-     - Dual pricing and refrigeration/cooling charges at airports or multiplexes (Section 36(3)).
-     - Sticky price labels or smudged stickers covering printed MRP.
-     - Rule 6(11) USP calculation and Second Proviso exemptions.
-     - Direct routing to **National Consumer Helpline (NCH 1915 / 1800-11-4000)** and Department of Consumer Affairs.
-
-9. **1-Click Judge Demonstration Presets**:
-   - Built-in instant presets across commodity archetypes:
-     - 🌾 **Atta 1 kg**: Compliant, Rule 6(11) Proviso 2 USP Exemption, FSSAI, Veg mark.
-     - 🍪 **Biscuits 200 gm**: Violation for non-SI unit `gm` and missing `inclusive of all taxes`.
-     - 🥤 **Cola 750 ml**: Compliant with explicit USP ₹0.05/ml, dual volume, and best before date.
-     - 🧼 **Sandal Soap 125 g**: Compliant with TFM 76% Grade 1 standard and M-Lic.
-     - 🎧 **Wireless Earbuds**: Violation for missing Rule 6(1)(m) Country of Origin.
+- **Responsive Inspection Workspace (`web/`):**
+  - `/dashboard`: Real inspection counts, status distribution, recent activity, and sample preset shortcuts.
+  - `/inspections/new`: Drag/drop upload, file picker, live camera capture, client-side type/size validation (`PNG`/`JPG`/`WEBP`, max 10 MB), PDP area & jurisdiction inputs, and tracked sample presets.
+  - `/inspections/[inspectionId]`: Side-by-side source image with API-returned OCR/symbol bounding-box overlays, rotation controls, extracted text & confidence scores, and 10-rule PCR 2011 breakdown (`PASS`, `FAIL`, `REVIEW REQUIRED`, `EXEMPT`).
+  - `/history`: Search, category/status filtering, sorting, pagination, CSV/JSON export, authorized PDF download, and inspector-only deletion.
+  - `/reports/[reportId]`: Printable dossier summary with SHA-256 ingestion digest explanation and authorized PDF download.
+  - `/rules` & `/advisor`: Configured PCR 2011 rules, Rule 7 Table II thresholds, and keyword-matched screening advisor (explicitly marked as non-authoritative).
+- **Security & Authorization (`backend/app/core/security.py`, `backend/app/core/storage.py`):**
+  - PBKDF2-HMAC-SHA256 password hashing and HMAC-SHA256 Bearer tokens.
+  - Public registration (`POST /api/auth/register`) always assigns `CITIZEN`; `INSPECTOR` accounts are provisioned server-side only.
+  - Citizens only access their own inspections, uploaded images, and PDFs; destructive actions (`DELETE`) require `INSPECTOR`.
+  - Magic-byte, extension, MIME, and 10 MB size checks; randomized UUID filenames; strict path-traversal guards.
 
 ---
 
-## 📂 Project Structure
+## Local Development on Windows 11 (PowerShell)
 
+### 1. Backend Setup
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt -r backend\requirements-dev.txt
+Copy-Item backend\.env.example backend\.env
 ```
-project/
-│
-├── backend/
-│   ├── main.py                      # FastAPI gateway, OCR pipeline, 10 deterministic checks, PDF generator
-│   ├── database.py                  # SQLite schema (WAL mode), thread-safe pooling, PCR 2011 rule seeding
-│   ├── test_compliance_engine.py    # Automated unit and integration test suite
-│   ├── requirements.txt             # Python dependencies
-│   ├── presets/                     # Pre-configured synthetic packaging images for judge presets
-│   ├── models/                      # OCR weights storage directory
-│   ├── uploads/                     # Secure storage for scanned packaging photos
-│   └── reports/                     # Generated Section 63 BSA 2023 / 65B forensic audit PDFs
-│
-├── frontend/ (or FRONTEND/)
-│   ├── index.html                   # Responsive SPA dashboard, 3D canvas login, 1-click presets bar
-│   ├── style.css                    # Dual-theme (Light Sky / Dark Cyber), 4-tier badges, responsive styles
-│   ├── script.js                    # Multi-origin network probing, 12-language dictionary, bounding boxes, chat
-│   └── presets/                     # Static preset packaging image assets
-│
-├── uploads/
-├── reports/
-└── README.md
+
+Start the FastAPI backend from `backend/`:
+
+```powershell
+Set-Location backend
+..\.venv\Scripts\python.exe -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
+```
+
+### 2. Frontend Setup (`web/`)
+
+```powershell
+Set-Location web
+Copy-Item .env.example .env.local
+npm install
+npm run dev
+```
+
+Open `http://127.0.0.1:3000`.
+
+### 3. Running Tests & Checks
+
+```powershell
+# Backend tests (18 tests: compliance, Case 39, auth/RBAC, file security, Alembic migrations, offline EasyOCR smoke, E2E reload persistence)
+.\.venv\Scripts\python.exe -m pytest backend -v
+
+# Frontend checks
+Set-Location web
+npm run lint
+npx tsc --noEmit
+npm run build
 ```
 
 ---
 
-## 🛠️ Technology Stack
+## Database Migrations & Seeding (PostgreSQL / Alembic)
 
-| Layer | Technology | Key Capabilities |
-| :--- | :--- | :--- |
-| **Frontend** | HTML5, CSS3, Vanilla JS | Single-Page Architecture, 3D Floating Packaging Physics, 12 Regional Languages |
-| **Backend** | Python 3.10-3.13, FastAPI | Async high-speed processing, auto-mounting static assets, CORS protection |
-| **Database** | SQLite + SQLAlchemy | Write-Ahead Logging (WAL) mode, thread-safe connection pooling, automatic rule seeding |
-| **OCR Engines** | PaddleOCR PP-OCRv4 & EasyOCR | In-memory RAM decoding, text angle classification (`use_angle_cls=True`), 90° CCW rotation passes |
-| **Vision & Symbols** | OpenCV & PIL | HSV color segmentation for Veg/Non-Veg symbols, contour hierarchy, recycling & FSSAI marks |
-| **Forensic PDF** | ReportLab | Section 63 BSA 2023 / Section 65B IEA certified compliance dossiers with SHA-256 hash |
-
----
-
-## 🚀 Quick Start Guide
-
-### 1. Setup Python Environment & Dependencies
-Open a terminal in the project directory:
-```bash
-cd backend
-pip install -r requirements.txt
+```powershell
+Set-Location backend
+# Point DATABASE_URL to your Railway dev database public TCP proxy URL locally (stored in ignored backend/.env)
+..\.venv\Scripts\alembic.exe upgrade head
 ```
 
-### 2. Run Automated Test Suite
-Verify that all 10 statutory validation functions, symbol detectors, and PDF generators pass:
-```bash
-python test_compliance_engine.py
-```
-*Expected output: `ALL AUTOMATED UNIT & INTEGRATION TESTS PASSED SUCCESSFULLY!`*
-
-### 3. Launch the Backend Server
-```bash
-python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
-```
-- API Health Endpoint: `http://127.0.0.1:8000/api/health`
-- Interactive Swagger Docs: `http://127.0.0.1:8000/docs`
-
-### 4. Launch the Frontend Server
-Open a second terminal window:
-```bash
-cd FRONTEND
-python -m http.server 8080 --bind 0.0.0.0
-```
-Now open your browser and navigate to:
-👉 **`http://localhost:8080`** or **`http://127.0.0.1:8080`**
-
-*(The frontend includes active multi-origin network probing to ensure zero connection errors regardless of whether you access via localhost, 127.0.0.1, or local Wi-Fi IP).*
+- Initial revision `0001_initial_schema` creates `users`, `compliance_rules`, `compliance_thresholds`, and `inspections` with indexes.
+- `seed_database()` idempotently populates the 10 PCR 2011 rules and 5 Table II font thresholds.
+- Legacy SQLite `inspections.db` records are **never** migrated to Railway PostgreSQL.
 
 ---
 
-## 🎯 1-Minute Live Demo Flow for Judges
+## Deployment Configuration
 
-1. **Login Gateway**:
-   - Experience the **3D Floating Packaged Commodities** canvas background.
-   - Click **Citizen Portal** (Mock OTP: `26034`) or **Officer Parichay SSO**.
-2. **Instant 1-Click Presets**:
-   - In the top presets bar, click **"Atta 1 kg"** -> System instantly analyzes the package, verifies standard units, and displays **`EXEMPT`** under **Rule 6(11) Second Proviso** for Unit Sale Price.
-   - Click **"Biscuits 200 gm"** -> System immediately flags **`FAIL`** with error code `NON_SI_UNIT_GM` and `MRP_NO_TAX_DECLARATION`.
-   - Click **"Wireless Earbuds"** -> System flags violation under **Rule 6(1)(m)** for missing Country of Origin.
-3. **Canvas Visual Bounding Boxes**:
-   - View green bounding boxes around compliant statutory declarations and cyan bounding boxes with tags for detected regulatory symbols (Vegetarian mark, FSSAI stamp, Recycling mark).
-4. **Download Forensic Section 63 BSA / 65B PDF**:
-   - Click **"Download Section 65B/BSA Report PDF"** -> Inspect the official government audit dossier with the SHA-256 evidence hash and Section 36 legal penalty provisions.
-5. **12-Language Localization**:
-   - Switch language selector to **Telugu (తెలుగు)** or **Hindi (हिन्दी)** -> Notice the dynamic re-rendering of all audit cards, error messages, and statutory rules modal.
-6. **Conversational Metrology AI Legal Advisor**:
-   - Click **🤖 Metrology AI** at the bottom right.
-   - Click the **"❄️ Cooling Charges"** quick chip -> Review the instant legal analysis citing Section 36(3), Supreme Court precedent, and ₹25,000 penalties.
-   - Click **"📞 Helpline 1915"** -> See official Department of Consumer Affairs contact channels.
+### Railway (Backend API + PostgreSQL + Volume)
 
----
+1. Create a Railway project with a **PostgreSQL** service (and keep development and production in separate Railway environments).
+2. Add a service from this GitHub repo with **Root Directory** = `backend` (uses `backend/Dockerfile`, `backend/railway.json`, `backend/start.sh`).
+3. Attach a **Railway Volume** mounted at `/app/data`.
+4. Set environment variables on the Railway API service:
+   - `DATABASE_URL`: Private reference `${{Postgres.DATABASE_URL}}`
+   - `PANOPTES_DATA_DIR`: `/app/data`
+   - `PANOPTES_MODEL_DIR`: `/app/data/models`
+   - `PANOPTES_AUTH_SECRET`: Long random secret
+   - `PANOPTES_CORS_ORIGINS`: Exact Vercel frontend URL (e.g. `https://panoptes.vercel.app`)
+   - `PANOPTES_ENV`: `production`
+   - Optional inspector bootstrap: `PANOPTES_BOOTSTRAP_INSPECTOR_USERNAME`, `PANOPTES_BOOTSTRAP_INSPECTOR_PASSWORD`
+5. Minimum tested container sizing: **1 GB RAM / 1 vCPU** with `--workers 1` (measured local CPU EasyOCR working set: ~490 MB RSS, ~1.8s warm init, ~5.8s per scan).
 
-## 📜 Legal Mapping: PCR 2011 & Legal Metrology Act, 2009
+### Vercel (Next.js Frontend)
 
-| Statutory Rule | Parameter Checked | Mandatory Condition / Exemption | Error Code |
-| :--- | :--- | :--- | :--- |
-| **Rule 6(1)(e)** | Maximum Retail Price (MRP) | Mandatory ₹ currency & 'inclusive of all taxes' | `MRP_NO_TAX_DECLARATION` |
-| **Rule 6(1)(c)** | Net Quantity & Metric Units | Strictly standard SI units (`g`, `kg`, `ml`, `l`) | `NON_SI_UNIT_GM` / `NON_SI_UNIT_LTR` |
-| **Rule 6(1)(d)** | Month & Year of Mfg/Packing | Clear `MM/YYYY` or Best Before timeline | `MFG_DATE_MISSING` |
-| **Rule 6(1)(a)** | Manufacturer / Packer Name | Corporate identity on Principal Display Panel | `MANUFACTURER_MISSING` |
-| **Rule 6(1)(a)** | Geographical Address | Complete address with postal PIN code | `MANUFACTURER_ADDRESS_MISSING` |
-| **Rule 6(1)(n)** | Consumer Grievance Contact | Telephone/Toll-Free number, email, or care cell | `CONSUMER_CARE_MISSING` |
-| **Rule 6(11)** | Unit Sale Price (USP) | Declared in ₹/g or ₹/ml (<1kg/<1L) or ₹/kg (>1kg) | `USP_NOT_DECLARED` |
-| **Rule 6(11) Proviso 2**| 1 kg / 1 L / 1 Unit Exemption | Separate USP not required if Net Qty = 1kg / 1L | `EXEMPT` |
-| **Rule 6(1)(m)** | Country of Origin | Mandatory for Electronics & Imported goods | `COUNTRY_OF_ORIGIN_MISSING` |
-| **Rule 7, Table II** | Min Numeral Height | Calculated from Principal Display Panel area | `FONT_HEIGHT_SUB_STATUTORY` |
-| **Section 63 BSA / 65B**| Forensic Digital Hash | SHA-256 cryptographic digest for legal evidence | Certified Electronic Record |
+1. Import this GitHub repo in Vercel with **Root Directory** = `web` (`web/vercel.json`).
+2. Set `NEXT_PUBLIC_API_URL` to your Railway service's public `https://...` URL.
+3. Do **not** expose `DATABASE_URL` or `PANOPTES_AUTH_SECRET` in `NEXT_PUBLIC_*` variables.
 
 ---
 
-## ⚖️ National Consumer Escalation Channels
+## Attribution & License
 
-- **National Consumer Helpline (NCH)**: Toll-Free **1915** or **1800-11-4000**
-- **SMS Redressal**: **8800001915**
-- **INGRAM Grievance Portal**: [consumerhelpline.gov.in](https://consumerhelpline.gov.in/)
-- **Department of Consumer Affairs**: [lm.doca.gov.in](https://lm.doca.gov.in/) | `enforcement@doca.gov.in`
-
----
-*Originally developed for Smart India Hackathon 2026 — Ministry of Consumer Affairs, Food & Public Distribution (`abhiramlabs/Metrology-`).*
-
-## License & Attribution
-
-- **Upstream source:** [`abhiramlabs/Metrology-`](https://github.com/abhiramlabs/Metrology-)
-- **License:** Apache-2.0 (as declared in upstream repository metadata)
-- Original upstream commit history and authorship are preserved in this repository.
+Licensed under the **Apache License 2.0**. Derived from [`abhiramlabs/Metrology-`](https://github.com/abhiramlabs/Metrology-), whose original commit history is preserved on `archive/upstream-metrology` and the `upstream` remote.

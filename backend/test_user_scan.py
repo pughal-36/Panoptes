@@ -1,47 +1,75 @@
+import os
 import sys
-import urllib.request
-import json
+import cv2
+import numpy as np
+from fastapi.testclient import TestClient
 
-sys.stdout.reconfigure(encoding='utf-8')
+BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+if BACKEND_DIR not in sys.path:
+    sys.path.insert(0, BACKEND_DIR)
 
-img_path = "uploads/7ba3a8cb-bc15-42f0-b922-65ceb16acf25.jpeg"
-with open(img_path, "rb") as f:
-    img_bytes = f.read()
+import main
+from conftest import make_inspector_headers
 
-def test_scan_with_area(area_val):
-    boundary = "----WebKitFormBoundary7MA4YWxkTrZu0gW"
-    body = (
-        b"--" + boundary.encode() + b"\r\n"
-        b'Content-Disposition: form-data; name="file"; filename="test.jpg"\r\n'
-        b"Content-Type: image/jpeg\r\n\r\n"
-        + img_bytes + b"\r\n"
-        b"--" + boundary.encode() + b"\r\n"
-        b'Content-Disposition: form-data; name="surface_area"\r\n\r\n'
-        + str(area_val).encode() + b"\r\n"
-        b"--" + boundary.encode() + b"\r\n"
-        b'Content-Disposition: form-data; name="category"\r\n\r\n'
-        b"FOOD\r\n"
-        b"--" + boundary.encode() + b"--\r\n"
-    )
 
-    req = urllib.request.Request(
-        "http://127.0.0.1:8000/api/scan",
-        data=body,
-        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}
-    )
+class _FontTierMockReader:
+    """Produces consistent bounding boxes of height 10 px on an 800x600 image for Table II testing."""
 
-    with urllib.request.urlopen(req) as resp:
-        res = json.loads(resp.read().decode())
-        print(f"\n=== SCAN RESULT WITH AREA = {area_val} cm² ===")
-        print(f"Overall Status: {res.get('compliance_status')}")
-        print(f"Total Violations: {res.get('total_violations')}")
-        print(f"MRP Status: {res['rules']['mrp']['status']} ({res['rules']['mrp']['detected_value']})")
-        print(f"Net Qty Status: {res['rules']['net_qty']['status']} ({res['rules']['net_qty']['detected_value']})")
-        print(f"Font Compliance: {res['rules']['font_compliance']['status']} | {res['rules']['font_compliance']['detected_value']}")
-        print(f"Font Explanation: {res['rules']['font_compliance']['explanation']}")
+    def readtext(self, image, **kwargs):
+        lines = [
+            "TEST FOOD PACK",
+            "Net Quantity: 1 kg",
+            "MRP: Rs. 50.00 (Inclusive of all taxes)",
+            "PKD: 08/2026",
+            "Manufactured by: Acme Foods Pvt Ltd",
+            "Plot 12, Industrial Area, Pune, Maharashtra - 411001",
+            "FSSAI Lic No: 10012031000085",
+            "Consumer Care: 1800-111-2222",
+            "100% Vegetarian",
+        ]
+        return [
+            ([[20, 20 + i * 30], [420, 20 + i * 30], [420, 30 + i * 30], [20, 30 + i * 30]], line, 0.96)
+            for i, line in enumerate(lines)
+        ]
 
-print("--- Testing Area = 95.0 cm² (New Interface Default) ---")
-test_scan_with_area(95.0)
 
-print("\n--- Testing Area = 120.0 cm² (Borderline Measurement Tier) ---")
-test_scan_with_area(120.0)
+def test_surface_area_font_tiers_and_history_lifecycle(monkeypatch):
+    monkeypatch.setattr(main, "init_ocr_engine", lambda: None)
+    monkeypatch.setattr(main, "paddle_reader", None)
+    monkeypatch.setattr(main, "easyocr_reader", _FontTierMockReader())
+
+    canvas_img = np.full((600, 800, 3), 245, dtype=np.uint8)
+    ok, encoded = cv2.imencode(".jpg", canvas_img)
+    assert ok
+
+    with TestClient(main.app) as client:
+        headers = make_inspector_headers()
+
+        res_95 = client.post(
+            "/api/scan",
+            headers=headers,
+            files={"file": ("test_95.jpg", encoded.tobytes(), "image/jpeg")},
+            data={"surface_area": "95.0", "category": "FOOD"},
+        )
+        assert res_95.status_code == 200
+        d95 = res_95.json()
+        assert d95["rules"]["font_compliance"]["status"] == "REVIEW"
+        assert d95["compliance_status"] == "REVIEW"
+
+        res_120 = client.post(
+            "/api/scan",
+            headers=headers,
+            files={"file": ("test_120.jpg", encoded.tobytes(), "image/jpeg")},
+            data={"surface_area": "120.0", "category": "FOOD"},
+        )
+        assert res_120.status_code == 200
+        d120 = res_120.json()
+        assert d120["rules"]["font_compliance"]["status"] == "FAIL"
+        assert d120["compliance_status"] == "FAIL"
+
+        del_res = client.delete(
+            f"/api/inspections/{d120['inspection_id']}",
+            headers=headers,
+        )
+        assert del_res.status_code == 200
+        assert del_res.json()["status"] == "success"
