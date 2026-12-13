@@ -17,6 +17,82 @@
 
 Legacy entry points (`FRONTEND/`, `app.py`, `streamlit_app.py`) remain preserved in the repository during transition.
 
+### Component and data flow
+
+```mermaid
+flowchart LR
+    subgraph WEB["web/ (Next.js 16, TypeScript)"]
+        SW["ScannerWorkspace<br/>validateAndAttachFile"]
+        API["services/api.ts<br/>scanPackage, apiFetch"]
+        RV["RuleBreakdown<br/>OcrEvidenceViewer<br/>ReportView"]
+    end
+
+    subgraph BE["backend/ (FastAPI, Python 3.12)"]
+        ROUTE["routers/inspections.py<br/>scan_package"]
+        STG["core/storage.py<br/>validate_and_decode_image"]
+        OCR["services/ocr.py<br/>run_ocr_pipeline"]
+        SYM["services/ocr.py<br/>detect_symbols"]
+        CMP["services/compliance.py<br/>run_compliance_pipeline"]
+        PDF["services/reports.py<br/>generate_forensic_pdf_report"]
+    end
+
+    DB[("SQLAlchemy<br/>InspectionRecord<br/>SQLite or PostgreSQL")]
+    FS[("PANOPTES_DATA_DIR<br/>uploads/ and reports/")]
+
+    SW --> API
+    API -->|"POST /api/scan + JWT"| ROUTE
+    ROUTE --> STG
+    STG -->|"generate_safe_upload_path"| FS
+    ROUTE --> OCR
+    ROUTE --> SYM
+    OCR -->|"text + confidence"| CMP
+    SYM --> CMP
+    CMP -->|"rules + verdict"| ROUTE
+    ROUTE --> DB
+    ROUTE --> PDF
+    PDF --> FS
+    ROUTE -->|"ScanResult JSON"| API
+    API --> RV
+```
+
+### One scan, step by step
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI as ScannerWorkspace
+    participant API as api.ts
+    participant Route as scan_package
+    participant Store as storage.py
+    participant OCR as ocr.py
+    participant Rules as compliance.py
+    participant DB as InspectionRecord
+    participant PDF as reports.py
+
+    User->>UI: Choose file or preset
+    UI->>UI: Check MIME type and size (10 MB)
+    User->>UI: Run inspection
+    UI->>API: scanPackage(file, category, area, location)
+    API->>Route: POST /api/scan with Bearer JWT
+    Route->>Store: validate_and_decode_image & generate_safe_upload_path
+    Store-->>Route: Decoded image and upload path
+    Route->>Route: compute_sha256 & downscale to 1200 px
+    Route->>OCR: run_ocr_pipeline (0, 270, 90 deg) & detect_symbols
+    OCR-->>Route: Lines, token boxes, confidence, symbols
+    Route->>Rules: run_compliance_pipeline(raw_lines, ocr_data, area, category, symbols)
+    Rules-->>Route: PASS, FAIL, REVIEW, or EXEMPT per rule
+    Route->>DB: Save InspectionRecord and DoCA-LM-2026 case ID
+    Route->>PDF: generate_forensic_pdf_report (Audit_Report PDF)
+    Route-->>API: ScanResult JSON
+    API-->>UI: Render RuleBreakdown and OcrEvidenceViewer
+```
+
+**Notes on the diagrams**
+- OCR runs on the server with EasyOCR (`backend/app/services/ocr.py`), not in the browser; an earlier draft assumed browser-side `tesseract.js`.
+- `PaddleOCR` is imported in `ocr.py` if installed, but it is not listed in `requirements.txt` or `backend/requirements.txt`, so CPU EasyOCR is the active engine.
+- OCR token bounding boxes and confidences are returned in `ScanResult` on `POST /api/scan` (`ScannerWorkspace`), but are not persisted in `InspectionRecord`, so `GET /api/inspections/{id}` (`InspectionDetailView`) cannot show them.
+- The legacy `FRONTEND/` UI and Streamlit apps (`app.py`, `streamlit_app.py`) are not part of this flow.
+
 ---
 
 ## Key Features
