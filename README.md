@@ -206,6 +206,41 @@ Set-Location backend
 
 ---
 
+## Future scope
+
+Not built yet, or only partly built. Grouped by reason.
+
+**Legal and compliance**
+- Legal certification or sign-off. The tool is a screening aid only.
+- Full coverage of the Packaged Commodities Rules, 2011. Ten checks exist today.
+- Measuring letter height from the image. The app assumes a fixed height (`2.5 mm`) when it cannot measure one.
+- Scaling font height against the real pack area, not the whole image.
+- Updating rules when the Rules are amended (`seed_database()` in `backend/app/db/seed.py` only inserts missing `rule_key` entries and does not update existing rows; added beyond the initial audit).
+
+**Recognition quality**
+- Front and back of a pack in one report.
+- Barcode or EAN lookup as a product data source. The QR code is detected (`cv2.QRCodeDetector().detectAndDecode`), and any decoded payload is discarded rather than validated or stored.
+- Image cleanup before OCR: cropping, deskew, perspective correction, and glare removal. Only downscaling (`> 1200 px`) and rotation exist now.
+- 180-degree rotation check (`run_ocr_pipeline` checks 0°, 270°, and 90° only).
+- Stronger OCR for poor photos, and a real OCR timeout. The `PANOPTES_OCR_TIMEOUT_SECONDS` setting exists in `backend/app/core/config.py` but is not enforced.
+- Scripts beyond English, such as Tamil and Hindi (`easyocr.Reader(["en"])`).
+- Tighter extraction for USP and country of origin, which can pick up nearby text.
+
+**Product features**
+- Stored OCR boxes and confidence, so saved inspections can show the full evidence viewer.
+- Batch upload and server-side paging and filtering of inspection lists (`GET /api/inspections` returns all accessible records; filtering/paging runs client-side).
+- Real escalation: `POST /api/complaints/dispatch` returns a reference number but does not save or send anything.
+- Deleting an inspection also removes its uploaded image and PDF from `PANOPTES_DATA_DIR`.
+- Password change and profile pages in Settings.
+
+**Quality and operations**
+- End-to-end browser tests in `web/`. Backend unit and API tests exist (`backend/test_*.py`).
+- PDF fixes in `backend/app/services/reports.py`: the `₹` symbol renders as a box (`■`), long text is truncated, the uploaded image is not embedded, and `EXEMPT` overall verdicts fall into the red banner color branch (last detail added beyond the initial audit).
+- Removing or updating the legacy Streamlit app (`app.py`, `streamlit_app.py`) and `FRONTEND/` UI, which still show old government branding and no longer authenticate against Bearer JWT routes.
+- Replacing the old `backend/reports/Audit_Report_*.pdf` files, which use the pre-rebuild template.
+
+---
+
 ## Attribution & License
 
 Licensed under the **Apache License 2.0**. Derived from [`abhiramlabs/Metrology-`](https://github.com/abhiramlabs/Metrology-), whose original commit history is preserved on `archive/upstream-metrology` and the `upstream` remote.
