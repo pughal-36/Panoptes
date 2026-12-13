@@ -17,6 +17,82 @@
 
 Legacy entry points (`FRONTEND/`, `app.py`, `streamlit_app.py`) remain preserved in the repository during transition.
 
+### Component and data flow
+
+```mermaid
+flowchart LR
+    subgraph WEB["web/ (Next.js 16, TypeScript)"]
+        SW["ScannerWorkspace<br/>validateAndAttachFile"]
+        API["services/api.ts<br/>scanPackage, apiFetch"]
+        RV["RuleBreakdown<br/>OcrEvidenceViewer<br/>ReportView"]
+    end
+
+    subgraph BE["backend/ (FastAPI, Python 3.12)"]
+        ROUTE["routers/inspections.py<br/>scan_package"]
+        STG["core/storage.py<br/>validate_and_decode_image"]
+        OCR["services/ocr.py<br/>run_ocr_pipeline"]
+        SYM["services/ocr.py<br/>detect_symbols"]
+        CMP["services/compliance.py<br/>run_compliance_pipeline"]
+        PDF["services/reports.py<br/>generate_forensic_pdf_report"]
+    end
+
+    DB[("SQLAlchemy<br/>InspectionRecord<br/>SQLite or PostgreSQL")]
+    FS[("PANOPTES_DATA_DIR<br/>uploads/ and reports/")]
+
+    SW --> API
+    API -->|"POST /api/scan + JWT"| ROUTE
+    ROUTE --> STG
+    STG -->|"generate_safe_upload_path"| FS
+    ROUTE --> OCR
+    ROUTE --> SYM
+    OCR -->|"text + confidence"| CMP
+    SYM --> CMP
+    CMP -->|"rules + verdict"| ROUTE
+    ROUTE --> DB
+    ROUTE --> PDF
+    PDF --> FS
+    ROUTE -->|"ScanResult JSON"| API
+    API --> RV
+```
+
+### One scan, step by step
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI as ScannerWorkspace
+    participant API as api.ts
+    participant Route as scan_package
+    participant Store as storage.py
+    participant OCR as ocr.py
+    participant Rules as compliance.py
+    participant DB as InspectionRecord
+    participant PDF as reports.py
+
+    User->>UI: Choose file or preset
+    UI->>UI: Check MIME type and size (10 MB)
+    User->>UI: Run inspection
+    UI->>API: scanPackage(file, category, area, location)
+    API->>Route: POST /api/scan with Bearer JWT
+    Route->>Store: validate_and_decode_image & generate_safe_upload_path
+    Store-->>Route: Decoded image and upload path
+    Route->>Route: compute_sha256 & downscale to 1200 px
+    Route->>OCR: run_ocr_pipeline (0, 270, 90 deg) & detect_symbols
+    OCR-->>Route: Lines, token boxes, confidence, symbols
+    Route->>Rules: run_compliance_pipeline(raw_lines, ocr_data, area, category, symbols)
+    Rules-->>Route: PASS, FAIL, REVIEW, or EXEMPT per rule
+    Route->>DB: Save InspectionRecord and DoCA-LM-2026 case ID
+    Route->>PDF: generate_forensic_pdf_report (Audit_Report PDF)
+    Route-->>API: ScanResult JSON
+    API-->>UI: Render RuleBreakdown and OcrEvidenceViewer
+```
+
+**Notes on the diagrams**
+- OCR runs on the server with EasyOCR (`backend/app/services/ocr.py`), not in the browser; an earlier draft assumed browser-side `tesseract.js`.
+- `PaddleOCR` is imported in `ocr.py` if installed, but it is not listed in `requirements.txt` or `backend/requirements.txt`, so CPU EasyOCR is the active engine.
+- OCR token bounding boxes and confidences are returned in `ScanResult` on `POST /api/scan` (`ScannerWorkspace`), but are not persisted in `InspectionRecord`, so `GET /api/inspections/{id}` (`InspectionDetailView`) cannot show them.
+- The legacy `FRONTEND/` UI and Streamlit apps (`app.py`, `streamlit_app.py`) are not part of this flow.
+
 ---
 
 ## Key Features
@@ -127,6 +203,41 @@ Set-Location backend
 1. Import this GitHub repo in Vercel with **Root Directory** = `web` (`web/vercel.json`).
 2. Set `NEXT_PUBLIC_API_URL` to your Railway service's public `https://...` URL.
 3. Do **not** expose `DATABASE_URL` or `PANOPTES_AUTH_SECRET` in `NEXT_PUBLIC_*` variables.
+
+---
+
+## Future scope
+
+Not built yet, or only partly built. Grouped by reason.
+
+**Legal and compliance**
+- Legal certification or sign-off. The tool is a screening aid only.
+- Full coverage of the Packaged Commodities Rules, 2011. Ten checks exist today.
+- Measuring letter height from the image. The app assumes a fixed height (`2.5 mm`) when it cannot measure one.
+- Scaling font height against the real pack area, not the whole image.
+- Updating rules when the Rules are amended (`seed_database()` in `backend/app/db/seed.py` only inserts missing `rule_key` entries and does not update existing rows; added beyond the initial audit).
+
+**Recognition quality**
+- Front and back of a pack in one report.
+- Barcode or EAN lookup as a product data source. The QR code is detected (`cv2.QRCodeDetector().detectAndDecode`), and any decoded payload is discarded rather than validated or stored.
+- Image cleanup before OCR: cropping, deskew, perspective correction, and glare removal. Only downscaling (`> 1200 px`) and rotation exist now.
+- 180-degree rotation check (`run_ocr_pipeline` checks 0°, 270°, and 90° only).
+- Stronger OCR for poor photos, and a real OCR timeout. The `PANOPTES_OCR_TIMEOUT_SECONDS` setting exists in `backend/app/core/config.py` but is not enforced.
+- Scripts beyond English, such as Tamil and Hindi (`easyocr.Reader(["en"])`).
+- Tighter extraction for USP and country of origin, which can pick up nearby text.
+
+**Product features**
+- Stored OCR boxes and confidence, so saved inspections can show the full evidence viewer.
+- Batch upload and server-side paging and filtering of inspection lists (`GET /api/inspections` returns all accessible records; filtering/paging runs client-side).
+- Real escalation: `POST /api/complaints/dispatch` returns a reference number but does not save or send anything.
+- Deleting an inspection also removes its uploaded image and PDF from `PANOPTES_DATA_DIR`.
+- Password change and profile pages in Settings.
+
+**Quality and operations**
+- End-to-end browser tests in `web/`. Backend unit and API tests exist (`backend/test_*.py`).
+- PDF fixes in `backend/app/services/reports.py`: the `₹` symbol renders as a box (`■`), long text is truncated, the uploaded image is not embedded, and `EXEMPT` overall verdicts fall into the red banner color branch (last detail added beyond the initial audit).
+- Removing or updating the legacy Streamlit app (`app.py`, `streamlit_app.py`) and `FRONTEND/` UI, which still show old government branding and no longer authenticate against Bearer JWT routes.
+- Replacing the old `backend/reports/Audit_Report_*.pdf` files, which use the pre-rebuild template.
 
 ---
 
